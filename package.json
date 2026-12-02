@@ -1,0 +1,29 @@
+{
+  "name": "translateplug",
+  "version": "0.5.1",
+  "private": true,
+  "description": "极简双语网页翻译插件 — 专为 OpenAI 兼容大模型与特殊网站排版深度优化设计",
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "dev:firefox": "wxt -b firefox",
+    "build": "wxt build",
+    "build:firefox": "wxt build -b firefox",
+    "zip": "wxt zip",
+    "zip:firefox": "wxt zip -b firefox",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "postinstall": "wxt prepare"
+  },
+  "dependencies": {
+    "preact": "^10.29.8"
+  },
+  "devDependencies": {
+    "happy-dom": "^21.0.4",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.1",
+    "vitest": "^5.1.1",
+    "wxt": "^0.21.5"
+  }
+}

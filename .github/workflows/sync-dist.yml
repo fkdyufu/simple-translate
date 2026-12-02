@@ -1,0 +1,72 @@
+name: Sync Chrome Extension to dist
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-dist
+  cancel-in-progress: false
+
+jobs:
+  build-and-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck and test
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Build Chrome MV3 extension
+        run: npm run build
+
+      - name: Sync build output to dist branch
+        run: |
+          set -euo pipefail
+
+          VERSION=$(node -p "require('./.output/chrome-mv3/manifest.json').version")
+          SHORT_SHA="${GITHUB_SHA::7}"
+          STAGE_DIR="$(mktemp -d)"
+          cp -a .output/chrome-mv3/. "$STAGE_DIR/"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git ls-remote --exit-code --heads origin dist >/dev/null 2>&1; then
+            git fetch origin dist:dist
+            git checkout --force dist
+          else
+            git checkout --orphan dist
+            git rm -rf --cached . >/dev/null 2>&1 || true
+          fi
+
+          find . -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
+          cp -a "$STAGE_DIR/." .
+          rm -rf "$STAGE_DIR"
+
+          git add -A
+
+          if git diff --cached --quiet; then
+            echo "No changes in dist output (v${VERSION}); skipping commit."
+          else
+            git commit -m "chore(dist): build v${VERSION} (${SHORT_SHA})"
+            git push origin dist
+            echo "Pushed v${VERSION} (${SHORT_SHA}) to dist branch."
+          fi
